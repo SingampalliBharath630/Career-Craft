@@ -1,0 +1,58 @@
+[
+    {
+        "company_id": "C201",
+        "company_name": "TechNova",
+        "job_title": "Associate Software Engineer",
+        "min_cgpa": 7.0,
+        "eligible_branches": [
+            "IT",
+            "CSE"
+        ],
+        "required_skills": [
+            "Java",
+            "SQL"
+        ],
+        "max_backlogs": 0,
+        "eligible_graduation_years": [
+            2027
+        ]
+    },
+    {
+        "company_id": "C202",
+        "company_name": "CloudScale Solutions",
+        "job_title": "Cloud & AI Trainee",
+        "min_cgpa": 8.0,
+        "eligible_branches": [
+            "CSE",
+            "IT",
+            "ECE"
+        ],
+        "required_skills": [
+            "Python",
+            "AWS"
+        ],
+        "max_backlogs": 0,
+        "eligible_graduation_years": [
+            2026,
+            2027
+        ]
+    },
+    {
+        "company_id": "C203",
+        "company_name": "NextGen FinTech",
+        "job_title": "Full Stack Developer",
+        "min_cgpa": 7.5,
+        "eligible_branches": [
+            "CSE",
+            "IT"
+        ],
+        "required_skills": [
+            "Python",
+            "SQL"
+        ],
+        "max_backlogs": 1,
+        "eligible_graduation_years": [
+            2026
+        ]
+    }
+]
