@@ -94,9 +94,8 @@ company_mgr: CompanyManager = st.session_state.company_mgr
 alumni_mgr: AlumniPilotManager = st.session_state.alumni_mgr
 ai_assistant: PlacementAIAssistant = st.session_state.ai_assistant
 
-# Sidebar Navigation
-st.sidebar.image("https://img.icons8.com/color/96/graduation-cap.png", width=70)
-st.sidebar.title("CareerCraft Portal")
+# Sidebar Navigation (offline-safe header)
+st.sidebar.markdown("## 🎓 CareerCraft Portal")
 st.sidebar.caption("Student Placement Readiness System")
 
 nav_options = [
@@ -624,6 +623,13 @@ elif menu == "📋 Eligible Candidates for Job":
                 eligible_studs = [Student.from_dict(item["student"]) for item in eligible]
                 df_el = students_to_dataframe(eligible_studs)
                 st.dataframe(df_el, use_container_width=True)
+                csv_bytes = df_el.to_csv(index=False).encode("utf-8")
+                st.download_button(
+                    label="⬇️ Download Eligible Candidates (CSV)",
+                    data=csv_bytes,
+                    file_name=f"eligible_{target_company.company_id}.csv",
+                    mime="text/csv",
+                )
             else:
                 st.warning("Zero students are currently eligible for this opening.")
 
@@ -943,13 +949,30 @@ elif menu == "💾 Data Management & Reload":
     st.markdown('<div class="main-title">Data Management & Persistence</div>', unsafe_allow_html=True)
     st.markdown('<div class="sub-title">View raw JSON data files, reload cache, or reset sample data.</div>', unsafe_allow_html=True)
 
-    col1, col2 = st.columns(2)
+    import json as _json
+    col1, col2, col3 = st.columns(3)
     with col1:
-        if st.button("🔄 Force Reload from JSON Files"):
+        if st.button("🔄 Force Reload from JSON Files", use_container_width=True):
             student_mgr.load_data()
             company_mgr.load_data()
             st.success("Successfully reloaded all records from JSON files on disk!")
             st.rerun()
+    with col2:
+        st.download_button(
+            label="⬇️ Backup students.json",
+            data=_json.dumps(student_mgr.get_all_as_dicts(), indent=4).encode("utf-8"),
+            file_name="students_backup.json",
+            mime="application/json",
+            use_container_width=True,
+        )
+    with col3:
+        st.download_button(
+            label="⬇️ Backup companies.json",
+            data=_json.dumps(company_mgr.get_all_as_dicts(), indent=4).encode("utf-8"),
+            file_name="companies_backup.json",
+            mime="application/json",
+            use_container_width=True,
+        )
 
     tabs = st.tabs(["📄 students.json", "📄 companies.json"])
     with tabs[0]:

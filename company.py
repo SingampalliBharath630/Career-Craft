@@ -54,8 +54,11 @@ class Company:
             key = skill.lower()
             if key and key not in seen:
                 seen.add(key)
-                if key.upper() in ["SQL", "AWS", "AI", "ML", "UI", "UX", "HTML", "CSS", "JS", "PHP", "API"]:
+                acronyms = {"SQL", "AWS", "AI", "ML", "UI", "UX", "HTML", "CSS", "JS", "PHP", "API", "DSA", "NLP", "DBMS", "OS", "CN"}
+                if key.upper() in acronyms:
                     normalized.append(key.upper())
+                elif any(ch in skill for ch in (" ", ".", "-", "+")):
+                    normalized.append(skill)
                 else:
                     normalized.append(skill.capitalize())
         return normalized

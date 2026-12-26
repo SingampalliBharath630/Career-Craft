@@ -51,9 +51,12 @@ class Student:
             key = cleaned.lower()
             if key and key not in seen:
                 seen.add(key)
-                # Keep conventional readable casing: uppercase if short acronym (e.g., SQL, IT, AWS, AI), else title case
-                if key.upper() in ["SQL", "AWS", "AI", "ML", "UI", "UX", "HTML", "CSS", "JS", "PHP", "API"]:
+                # Keep conventional readable casing: uppercase acronyms, preserve multi-word/tech names
+                acronyms = {"SQL", "AWS", "AI", "ML", "UI", "UX", "HTML", "CSS", "JS", "PHP", "API", "DSA", "NLP", "DBMS", "OS", "CN"}
+                if key.upper() in acronyms:
                     normalized.append(key.upper())
+                elif any(ch in cleaned for ch in (" ", ".", "-", "+")):
+                    normalized.append(cleaned)
                 else:
                     normalized.append(cleaned.capitalize())
         return normalized

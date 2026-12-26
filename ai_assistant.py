@@ -98,13 +98,15 @@ class PlacementAIAssistant:
         )
 
     def _match_student(self, query: str):
-        """Find student matching query by full name, partial name, or student ID."""
+        """Find student matching query by full name, word-boundary partial name, or student ID."""
         all_students = self.student_mgr.get_all_students()
         for s in all_students:
-            if s.student_id.lower() in query:
+            if re.search(rf"\b{re.escape(s.student_id.lower())}\b", query):
+                return s
+            if s.name.lower() in query:
                 return s
             name_parts = [part.lower() for part in s.name.split() if len(part) >= 3]
-            if s.name.lower() in query or any(part in query for part in name_parts):
+            if any(re.search(rf"\b{re.escape(part)}\b", query) for part in name_parts):
                 return s
         return None
 
