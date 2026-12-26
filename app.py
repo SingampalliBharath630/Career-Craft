@@ -19,40 +19,79 @@ st.set_page_config(
 # Custom CSS styling for modern, clean, responsive UI
 st.markdown("""
 <style>
+    .block-container {
+        padding-top: 2rem;
+        padding-bottom: 2.5rem;
+        max-width: 1200px;
+    }
     .main-title {
-        font-size: 2.2rem;
-        font-weight: 700;
-        color: #1E3A8A;
-        margin-bottom: 0.2rem;
+        font-size: 2.15rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        background: linear-gradient(90deg, #1E3A8A 0%, #4F46E5 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 0.25rem;
     }
     .sub-title {
-        font-size: 1.05rem;
-        color: #4B5563;
+        font-size: 1rem;
+        color: #475569;
         margin-bottom: 1.5rem;
     }
-    .metric-card {
-        background-color: #F8FAFC;
+    [data-testid="stMetric"] {
+        background-color: #FFFFFF;
         border: 1px solid #E2E8F0;
+        border-radius: 14px;
+        padding: 16px 18px;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    [data-testid="stMetric"]:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08);
+    }
+    [data-testid="stSidebar"] {
+        background-color: #FFFFFF;
+        border-right: 1px solid #E2E8F0;
+    }
+    .stButton > button, .stDownloadButton > button {
         border-radius: 10px;
-        padding: 16px;
+        font-weight: 600;
+        transition: all 0.15s ease;
+    }
+    .metric-card {
+        background-color: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 14px;
+        padding: 18px;
         text-align: center;
-        box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
     }
     .badge-eligible {
-        background-color: #DEF7EC;
-        color: #03543F;
-        padding: 4px 8px;
-        border-radius: 6px;
+        background-color: #ECFDF5;
+        color: #065F46;
+        border: 1px solid #A7F3D0;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 0.85rem;
         font-weight: 600;
         display: inline-block;
     }
     .badge-ineligible {
-        background-color: #FDE8E8;
-        color: #9B1C1C;
-        padding: 4px 8px;
-        border-radius: 6px;
+        background-color: #FEF2F2;
+        color: #991B1B;
+        border: 1px solid #FECACA;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 0.85rem;
         font-weight: 600;
         display: inline-block;
+    }
+    div[data-testid="stExpander"] {
+        background-color: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 12px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     }
 </style>
 """, unsafe_allow_html=True)
