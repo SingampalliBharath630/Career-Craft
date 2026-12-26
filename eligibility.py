@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 from typing import Dict, Any, List, Union, Optional, Tuple
 from student import Student
 from company import Company
@@ -24,11 +23,6 @@ def _lookup_bridge_task(gap_keys: List[str], db_path: str = DEFAULT_DB_PATH) -> 
     except Exception:
         return None
     return None
-=======
-from typing import Dict, Any, List, Union
-from student import Student
-from company import Company
->>>>>>> d4813a9f188c8e563b155f6ff6db5d8b602fe18b
 
 
 def check_eligibility(
@@ -170,7 +164,6 @@ def check_eligibility(
 
     # Final eligibility determination
     is_eligible = (len(reasons) == 0)
-<<<<<<< HEAD
     met_criteria = [k for k, v in criteria_results.items() if v["met"]]
     missing_criteria = [k for k, v in criteria_results.items() if not v["met"]]
 
@@ -182,22 +175,16 @@ def check_eligibility(
 
     closest_bridge = None if is_eligible else _lookup_bridge_task(candidate_gap_keys)
     cohort_key = closest_bridge["gap_key"] if closest_bridge else (candidate_gap_keys[0] if candidate_gap_keys else None)
-=======
->>>>>>> d4813a9f188c8e563b155f6ff6db5d8b602fe18b
 
     return {
         "is_eligible": is_eligible,
         "reasons": reasons,
         "missing_skills": missing_skills,
-<<<<<<< HEAD
         "criteria_results": criteria_results,
         "met": met_criteria,
         "missing": missing_criteria,
         "closest_bridge": closest_bridge,
         "cohort_key": cohort_key,
-=======
-        "criteria_results": criteria_results
->>>>>>> d4813a9f188c8e563b155f6ff6db5d8b602fe18b
     }
 
 

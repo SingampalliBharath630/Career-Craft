@@ -161,7 +161,6 @@ class StudentManager:
             return sorted(records, key=lambda s: s.backlogs, reverse=reverse)
         else:
             return records
-<<<<<<< HEAD
 
     def get_pilot_summary(self, student_id: str) -> Optional[Dict[str, Any]]:
         """Lightweight hook returning student profile summary for the Alumni Pilot."""
@@ -169,5 +168,3 @@ class StudentManager:
         if not student:
             return None
         return student.to_dict()
-=======
->>>>>>> d4813a9f188c8e563b155f6ff6db5d8b602fe18b
