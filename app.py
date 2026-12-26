@@ -5,8 +5,11 @@ from company import Company
 from student_manager import StudentManager
 from company_manager import CompanyManager
 from eligibility import check_eligibility, find_eligible_students
+<<<<<<< HEAD
 from ai_assistant import PlacementAIAssistant
 from alumni_manager import AlumniPilotManager, verify_campus_gate, VALID_OUTCOME_STAGES
+=======
+>>>>>>> d4813a9f188c8e563b155f6ff6db5d8b602fe18b
 
 # Set page configuration
 st.set_page_config(
@@ -64,6 +67,7 @@ def init_managers():
         st.session_state.student_mgr = StudentManager()
     if "company_mgr" not in st.session_state:
         st.session_state.company_mgr = CompanyManager()
+<<<<<<< HEAD
     if "alumni_mgr" not in st.session_state:
         st.session_state.alumni_mgr = AlumniPilotManager()
     if "ai_assistant" not in st.session_state:
@@ -86,13 +90,18 @@ def init_managers():
                 )
             }
         ]
+=======
+>>>>>>> d4813a9f188c8e563b155f6ff6db5d8b602fe18b
 
 
 init_managers()
 student_mgr: StudentManager = st.session_state.student_mgr
 company_mgr: CompanyManager = st.session_state.company_mgr
+<<<<<<< HEAD
 alumni_mgr: AlumniPilotManager = st.session_state.alumni_mgr
 ai_assistant: PlacementAIAssistant = st.session_state.ai_assistant
+=======
+>>>>>>> d4813a9f188c8e563b155f6ff6db5d8b602fe18b
 
 # Sidebar Navigation
 st.sidebar.image("https://img.icons8.com/color/96/graduation-cap.png", width=70)
@@ -110,8 +119,11 @@ nav_options = [
     "🎯 Check Individual Eligibility",
     "📋 Eligible Candidates for Job",
     "🔎 Filter & Sort Students",
+<<<<<<< HEAD
     "🤖 AI Placement Assistant",
     "🤝 Closed Campus / Alumni Pilot",
+=======
+>>>>>>> d4813a9f188c8e563b155f6ff6db5d8b602fe18b
     "💾 Data Management & Reload"
 ]
 
@@ -713,6 +725,7 @@ elif menu == "🔎 Filter & Sort Students":
 
 
 # ==========================================
+<<<<<<< HEAD
 # 11. AI PLACEMENT ASSISTANT
 # ==========================================
 elif menu == "🤖 AI Placement Assistant":
@@ -938,6 +951,9 @@ elif menu == "🤝 Closed Campus / Alumni Pilot":
 
 # ==========================================
 # 13. DATA MANAGEMENT & RELOAD
+=======
+# 11. DATA MANAGEMENT & RELOAD
+>>>>>>> d4813a9f188c8e563b155f6ff6db5d8b602fe18b
 # ==========================================
 elif menu == "💾 Data Management & Reload":
     st.markdown('<div class="main-title">Data Management & Persistence</div>', unsafe_allow_html=True)

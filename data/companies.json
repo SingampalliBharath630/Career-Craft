@@ -1,5 +1,6 @@
 [
     {
+<<<<<<< HEAD
         "company_id": "C201",
         "company_name": "TechNova",
         "job_title": "Associate Software Engineer",
@@ -43,10 +44,18 @@
         "job_title": "Full Stack Developer",
         "min_cgpa": 7.5,
         "eligible_branches": [
+=======
+        "company_id": "C101",
+        "company_name": "TCS",
+        "job_title": "System Engineer",
+        "min_cgpa": 7.0,
+        "eligible_branches": [
+>>>>>>> d4813a9f188c8e563b155f6ff6db5d8b602fe18b
             "CSE",
             "IT"
         ],
         "required_skills": [
+<<<<<<< HEAD
             "Python",
             "SQL"
         ],
@@ -56,3 +65,14 @@
         ]
     }
 ]
+=======
+            "Java",
+            "Python"
+        ],
+        "max_backlogs": 0,
+        "eligible_graduation_years": [
+            2027
+        ]
+    }
+]
+>>>>>>> d4813a9f188c8e563b155f6ff6db5d8b602fe18b
