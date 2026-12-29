@@ -185,6 +185,20 @@ if portal_mode == "🏛️ Admin Portal":
                     st.rerun()
                 else:
                     st.error("❌ Invalid admin password (or env var not configured).")
+        with st.expander("🔑 Forgot Admin Password?"):
+            st.markdown(
+                "For security, the admin password is never hardcoded in the app. "
+                "To reset it, update the `CAREERCRAFT_ADMIN_PASSWORD` secret:\n\n"
+                "**On Streamlit Cloud:**\n"
+                "1. Open **Manage app → Settings → Secrets**.\n"
+                "2. Update `CAREERCRAFT_ADMIN_PASSWORD = \"YourNewStrongPassword\"` and click **Save**.\n"
+                "3. Reboot the app and log in with the new password.\n\n"
+                "**Locally (Windows PowerShell):**\n"
+                "```powershell\n"
+                "$env:CAREERCRAFT_ADMIN_PASSWORD = \"YourNewStrongPassword\"\n"
+                "streamlit run app.py\n"
+                "```"
+            )
         st.stop()
 
     actor_role = "admin"
