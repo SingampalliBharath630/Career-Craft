@@ -10,5 +10,17 @@
             "Java"
         ],
         "graduation_year": 2026
+    },
+    {
+        "student_id": "24311A1202",
+        "name": "Bharath",
+        "email": "bharathsingampalli45@gmail.com",
+        "branch": "CSE",
+        "cgpa": 7.5,
+        "backlogs": 0,
+        "skills": [
+            "Java"
+        ],
+        "graduation_year": 2026
     }
 ]

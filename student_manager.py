@@ -55,10 +55,24 @@ class StudentManager:
         self.save_data()
         return True, f"Student '{student.name}' ({student.student_id}) added successfully."
 
-    def update_student(self, student_id: str, updated_fields: Dict[str, Any]) -> Tuple[bool, str]:
+    def update_student(
+        self,
+        student_id: str,
+        updated_fields: Dict[str, Any],
+        actor_role: str = "admin",
+        actor_user_id: Optional[str] = None,
+    ) -> Tuple[bool, str]:
         """
         Updates an existing student's attributes and persists changes.
+        Enforces ownership: students may only update their own record; admins may update any.
         """
+        role = str(actor_role or "").strip().lower()
+        if role == "student":
+            if not actor_user_id or actor_user_id.strip().lower() != student_id.strip().lower():
+                return False, "Permission denied: students can only update their own profile."
+        elif role != "admin":
+            return False, "Permission denied: only the student owner or an administrator can update student profiles."
+
         student = self.find_by_id(student_id)
         if not student:
             return False, f"Student with ID '{student_id}' not found."

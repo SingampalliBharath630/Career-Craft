@@ -2,18 +2,28 @@ import os
 from typing import List, Dict, Any, Optional, Tuple
 from company import Company
 from file_handler import load_json, save_json
+from db_migrator import DEFAULT_DB_PATH, log_admin_action
 
 DEFAULT_COMPANIES_FILE = os.path.join(os.path.dirname(__file__), "data", "companies.json")
+
+
+def _require_admin(actor_role: Optional[str]) -> Tuple[bool, str]:
+    """Fail-closed guard restricting company mutations/exports to admins."""
+    if str(actor_role or "").strip().lower() != "admin":
+        return False, "Permission denied: administrator role required for company management."
+    return True, ""
 
 
 class CompanyManager:
     """
     Manages company job criteria: Add, View, Search, Update, Delete, and Persistence.
     Demonstrates OOP, functions, dictionaries, lists, and file handling.
+    Enforces admin-only mutations with audit logging and sanitized public projections.
     """
 
-    def __init__(self, filepath: str = DEFAULT_COMPANIES_FILE):
+    def __init__(self, filepath: str = DEFAULT_COMPANIES_FILE, db_path: str = DEFAULT_DB_PATH):
         self.filepath = filepath
+        self.db_path = db_path
         self.companies: List[Company] = []
         self.load_data()
 
@@ -43,22 +53,69 @@ class CompanyManager:
                 return c
         return None
 
-    def add_company(self, company: Company) -> Tuple[bool, str]:
+    def get_company_public_projection(self, company_id: str) -> Optional[Dict[str, Any]]:
+        """Returns only sanitized public fields (id, name, pilot_active) for non-admin callers."""
+        company = self.find_by_id(company_id)
+        if not company:
+            return None
+        return {
+            "id": company.company_id,
+            "name": company.company_name,
+            "pilot_active": True,
+        }
+
+    def get_all_companies_projection(self) -> List[Dict[str, Any]]:
+        """Returns sanitized public projections for all companies (safe for student/alumni views)."""
+        return [
+            {
+                "id": c.company_id,
+                "name": c.company_name,
+                "pilot_active": True,
+            }
+            for c in self.companies
+        ]
+
+    def get_company_for_actor(self, company_id: str, actor_role: str) -> Optional[Dict[str, Any]]:
+        """Returns full company dict for admins, or sanitized projection for non-admins."""
+        if str(actor_role or "").strip().lower() == "admin":
+            company = self.find_by_id(company_id)
+            return company.to_dict() if company else None
+        return self.get_company_public_projection(company_id)
+
+    def add_company(
+        self,
+        company: Company,
+        actor_role: str = "admin",
+        actor_user_id: str = "admin",
+    ) -> Tuple[bool, str]:
         """
-        Adds a new company requirement if company ID is unique.
-        Automatically saves to JSON file.
+        Adds a new company requirement if caller is admin and company ID is unique.
+        Automatically saves to JSON file and logs admin audit record.
         """
+        allowed, err = _require_admin(actor_role)
+        if not allowed:
+            return False, err
         if self.find_by_id(company.company_id) is not None:
             return False, f"Company/Job with ID '{company.company_id}' already exists!"
 
         self.companies.append(company)
         self.save_data()
+        log_admin_action(actor_user_id, "create", "companies", company.company_id, db_path=self.db_path)
         return True, f"Company '{company.company_name}' ({company.job_title}) added successfully."
 
-    def update_company(self, company_id: str, updated_fields: Dict[str, Any]) -> Tuple[bool, str]:
+    def update_company(
+        self,
+        company_id: str,
+        updated_fields: Dict[str, Any],
+        actor_role: str = "admin",
+        actor_user_id: str = "admin",
+    ) -> Tuple[bool, str]:
         """
-        Updates an existing company's requirements and persists changes.
+        Updates an existing company's requirements (admin only) and persists changes.
         """
+        allowed, err = _require_admin(actor_role)
+        if not allowed:
+            return False, err
         company = self.find_by_id(company_id)
         if not company:
             return False, f"Company with ID '{company_id}' not found."
@@ -79,16 +136,26 @@ class CompanyManager:
             company.eligible_graduation_years = Company.normalize_years(updated_fields["eligible_graduation_years"])
 
         self.save_data()
+        log_admin_action(actor_user_id, "update", "companies", company.company_id, db_path=self.db_path)
         return True, f"Company '{company.company_name}' requirements updated successfully."
 
-    def delete_company(self, company_id: str) -> Tuple[bool, str]:
-        """Deletes a company requirement by ID and saves to JSON."""
+    def delete_company(
+        self,
+        company_id: str,
+        actor_role: str = "admin",
+        actor_user_id: str = "admin",
+    ) -> Tuple[bool, str]:
+        """Deletes a company requirement by ID (admin only), saves to JSON, and logs audit."""
+        allowed, err = _require_admin(actor_role)
+        if not allowed:
+            return False, err
         company = self.find_by_id(company_id)
         if not company:
             return False, f"Company with ID '{company_id}' not found."
 
         self.companies.remove(company)
         self.save_data()
+        log_admin_action(actor_user_id, "delete", "companies", company_id, db_path=self.db_path)
         return True, f"Company '{company.company_name}' ({company_id}) deleted successfully."
 
     def search_companies(self, query: str) -> List[Company]:

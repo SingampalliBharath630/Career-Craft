@@ -58,8 +58,16 @@ class AlumniPilotManager:
         verified_campus_email: str,
         monthly_cap: int = 3,
         is_active: bool = True,
+        actor_role: str = "alumni",
+        actor_user_id: Optional[str] = None,
     ) -> Tuple[bool, str, Optional[int]]:
-        """Creates or updates an opt-in alumni profile."""
+        """Creates or updates an opt-in alumni profile (owner or admin only)."""
+        role = str(actor_role or "").strip().lower()
+        if role == "alumni":
+            if actor_user_id is not None and actor_user_id.strip().lower() != user_id.strip().lower():
+                return False, "Permission denied: alumni can only edit their own profile.", None
+        elif role != "admin":
+            return False, "Permission denied: only alumni owners or administrators can update alumni profiles.", None
         if monthly_cap < 1 or monthly_cap > 20:
             return False, "Monthly cap must be between 1 and 20.", None
         tags_json = json.dumps([t.strip() for t in help_tags if t.strip()])
@@ -350,5 +358,17 @@ class AlumniPilotManager:
             )
             conn.commit()
             return True
+        finally:
+            conn.close()
+
+    def get_moderation_flags(self, limit: int = 50) -> List[Dict[str, Any]]:
+        """Returns recent moderation flags for admin review."""
+        conn = get_connection(self.db_path)
+        try:
+            rows = conn.execute(
+                "SELECT * FROM moderation_flags ORDER BY id DESC LIMIT ?",
+                (int(limit),),
+            ).fetchall()
+            return [dict(r) for r in rows]
         finally:
             conn.close()

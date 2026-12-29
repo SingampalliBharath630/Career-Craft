@@ -6,7 +6,8 @@ Preserves all existing tables in data/careercraft.db and adds pilot tables if mi
 import os
 import json
 import sqlite3
-from typing import List, Dict, Any
+from datetime import datetime, timezone
+from typing import List, Dict, Any, Optional
 
 DEFAULT_DB_PATH = os.path.join(os.path.dirname(__file__), "data", "careercraft.db")
 
@@ -70,6 +71,7 @@ def run_pilot_migrations(db_path: str = DEFAULT_DB_PATH, seed_bridges: bool = Tr
         "bridge_tasks",
         "outcomes",
         "moderation_flags",
+        "admin_audit_log",
     ]
     conn = get_connection(db_path)
     try:
@@ -140,6 +142,17 @@ def run_pilot_migrations(db_path: str = DEFAULT_DB_PATH, seed_bridges: bool = Tr
             )
         """)
 
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS admin_audit_log (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                admin_user_id TEXT NOT NULL,
+                action TEXT NOT NULL,
+                target_table TEXT NOT NULL,
+                target_id TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )
+        """)
+
         if seed_bridges:
             for task in DEFAULT_BRIDGE_TASKS:
                 cur.execute(
@@ -161,6 +174,50 @@ def run_pilot_migrations(db_path: str = DEFAULT_DB_PATH, seed_bridges: bool = Tr
         conn.close()
 
     return ensured_tables
+
+
+def log_admin_action(
+    admin_user_id: str,
+    action: str,
+    target_table: str,
+    target_id: str,
+    db_path: str = DEFAULT_DB_PATH,
+) -> bool:
+    """Records an admin mutation in admin_audit_log."""
+    run_pilot_migrations(db_path, seed_bridges=False)
+    conn = get_connection(db_path)
+    try:
+        conn.execute(
+            """
+            INSERT INTO admin_audit_log (admin_user_id, action, target_table, target_id, created_at)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (
+                str(admin_user_id).strip(),
+                str(action).strip(),
+                str(target_table).strip(),
+                str(target_id).strip(),
+                datetime.now(timezone.utc).isoformat(),
+            ),
+        )
+        conn.commit()
+        return True
+    finally:
+        conn.close()
+
+
+def get_admin_audit_logs(limit: int = 50, db_path: str = DEFAULT_DB_PATH) -> List[Dict[str, Any]]:
+    """Returns recent admin_audit_log entries."""
+    run_pilot_migrations(db_path, seed_bridges=False)
+    conn = get_connection(db_path)
+    try:
+        rows = conn.execute(
+            "SELECT * FROM admin_audit_log ORDER BY id DESC LIMIT ?",
+            (int(limit),),
+        ).fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        conn.close()
 
 
 if __name__ == "__main__":

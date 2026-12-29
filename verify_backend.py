@@ -152,6 +152,61 @@ def test_all():
         assert ok_out
         print("[PASS] Outcome logging verified")
 
+        # 8. Role & Ownership Guards + Admin Audit Log
+        from db_migrator import get_admin_audit_logs
+        tmp_students = os.path.join(tmpdir, "students_rbac.json")
+        tmp_companies = os.path.join(tmpdir, "companies_rbac.json")
+        sm_rbac = StudentManager(filepath=tmp_students)
+        sm_rbac.add_student(Student("S101", "Rahul", "rahul@college.edu", "IT", 8.5, 0, ["Java"], 2027))
+        ok_self, _ = sm_rbac.update_student("S101", {"cgpa": 8.7}, actor_role="student", actor_user_id="S101")
+        ok_other, _ = sm_rbac.update_student("S101", {"cgpa": 9.9}, actor_role="student", actor_user_id="S999")
+        ok_alum_edit, _ = sm_rbac.update_student("S101", {"cgpa": 9.9}, actor_role="alumni", actor_user_id="alum_test")
+        assert ok_self and not ok_other and not ok_alum_edit
+        print("[PASS] Student self-only write ownership enforced")
+
+        ok_alum_other, _, _ = am.upsert_alumni_profile(
+            "alum_test", "C201", "SWE", 2021, ["referral"], "alum@college.edu", actor_role="alumni", actor_user_id="other_alum"
+        )
+        ok_stud_alum, _, _ = am.upsert_alumni_profile(
+            "alum_test", "C201", "SWE", 2021, ["referral"], "alum@college.edu", actor_role="student", actor_user_id="S101"
+        )
+        assert not ok_alum_other and not ok_stud_alum
+        print("[PASS] Alumni self-only write ownership enforced")
+
+        cm_rbac = CompanyManager(filepath=tmp_companies, db_path=pilot_db)
+        ok_non_admin_add, _ = cm_rbac.add_company(c, actor_role="student", actor_user_id="S101")
+        ok_admin_add, _ = cm_rbac.add_company(c, actor_role="admin", actor_user_id="admin_01")
+        ok_non_admin_upd, _ = cm_rbac.update_company("C999", {"min_cgpa": 5.0}, actor_role="alumni", actor_user_id="alum_test")
+        ok_admin_upd, _ = cm_rbac.update_company("C999", {"min_cgpa": 7.5}, actor_role="admin", actor_user_id="admin_01")
+        assert not ok_non_admin_add and ok_admin_add and not ok_non_admin_upd and ok_admin_upd
+        proj = cm_rbac.get_company_public_projection("C999")
+        assert proj == {"id": "C999", "name": "TestCorp", "pilot_active": True}
+        logs = get_admin_audit_logs(limit=10, db_path=pilot_db)
+        assert len(logs) >= 2 and {l["action"] for l in logs} >= {"create", "update"}
+        print("[PASS] Admin-only company writes, public projection, and admin_audit_log verified")
+
+        # 9. Admin Password Gate & Actor-Scoped Company Reads
+        from unittest.mock import patch
+        from auth_guard import verify_admin_password, unlock_admin_session, is_admin_authenticated, lock_admin_session
+
+        with patch.dict(os.environ, {"CAREERCRAFT_ADMIN_PASSWORD": "", "ADMIN_PASSWORD": ""}):
+            assert verify_admin_password("anything") is False
+        with patch.dict(os.environ, {"CAREERCRAFT_ADMIN_PASSWORD": "StrongTestPassword!99"}):
+            assert verify_admin_password("wrong") is False
+            assert verify_admin_password("StrongTestPassword!99") is True
+        fake_session = {}
+        assert is_admin_authenticated(fake_session) is False
+        unlock_admin_session(fake_session, "admin_01")
+        assert is_admin_authenticated(fake_session) is True
+        lock_admin_session(fake_session)
+        assert is_admin_authenticated(fake_session) is False
+
+        stud_view = cm_rbac.get_company_for_actor("C999", "student")
+        adm_view = cm_rbac.get_company_for_actor("C999", "admin")
+        assert stud_view == {"id": "C999", "name": "TestCorp", "pilot_active": True}
+        assert adm_view is not None and "min_cgpa" in adm_view and "required_skills" in adm_view
+        print("[PASS] Admin password gate, session lock/unlock, and actor-scoped company reads verified")
+
     print("\nALL BACKEND UNIT TESTS PASSED SUCCESSFULLY!")
 
 if __name__ == "__main__":

@@ -7,6 +7,14 @@ from company_manager import CompanyManager
 from eligibility import check_eligibility, find_eligible_students
 from ai_assistant import PlacementAIAssistant
 from alumni_manager import AlumniPilotManager, verify_campus_gate, VALID_OUTCOME_STAGES
+from db_migrator import get_admin_audit_logs
+from auth_guard import (
+    verify_admin_password,
+    is_admin_authenticated,
+    unlock_admin_session,
+    lock_admin_session,
+    get_configured_admin_password,
+)
 
 # Set page configuration
 st.set_page_config(
@@ -137,21 +145,59 @@ ai_assistant: PlacementAIAssistant = st.session_state.ai_assistant
 st.sidebar.markdown("## 🎓 CareerCraft Portal")
 st.sidebar.caption("Student Placement Readiness System")
 
-nav_options = [
-    "📊 Dashboard",
-    "➕ Add Student",
-    "👥 View Students",
-    "🔍 Search & Update Student",
-    "🗑️ Delete Student",
-    "🏢 Add Company Job Requirement",
-    "💼 View Companies",
-    "🎯 Check Individual Eligibility",
-    "📋 Eligible Candidates for Job",
-    "🔎 Filter & Sort Students",
-    "🤖 AI Placement Assistant",
-    "🤝 Closed Campus / Alumni Pilot",
-    "💾 Data Management & Reload"
-]
+portal_mode = st.sidebar.radio("Portal Mode", ["🎓 Student Portal", "🏛️ Admin Portal"], index=0)
+
+if portal_mode == "🏛️ Admin Portal":
+    if not is_admin_authenticated(st.session_state):
+        st.markdown('<div class="main-title">🏛️ Admin Portal Login</div>', unsafe_allow_html=True)
+        st.markdown('<div class="sub-title">Enter the administrator password to manage companies, students, and audit logs.</div>', unsafe_allow_html=True)
+        if not get_configured_admin_password():
+            st.warning("⚠️ `CAREERCRAFT_ADMIN_PASSWORD` (or `ADMIN_PASSWORD`) is not set in this environment. Admin login is locked (fail-closed).")
+        with st.form("admin_portal_login_form"):
+            adm_user = st.text_input("Admin User ID", value="admin")
+            adm_pass = st.text_input("Admin Password *", type="password")
+            if st.form_submit_button("🔓 Unlock Admin Portal", use_container_width=True):
+                if verify_admin_password(adm_pass):
+                    unlock_admin_session(st.session_state, admin_user_id=adm_user)
+                    st.success("✅ Admin Portal unlocked.")
+                    st.rerun()
+                else:
+                    st.error("❌ Invalid admin password (or env var not configured).")
+        st.stop()
+
+    actor_role = "admin"
+    actor_user_id = st.session_state.get("admin_user_id", "admin")
+    st.sidebar.success(f"🛡️ Admin: **{actor_user_id}**")
+    if st.sidebar.button("🔒 Lock Admin Portal", use_container_width=True):
+        lock_admin_session(st.session_state)
+        st.rerun()
+
+    nav_options = [
+        "📊 Dashboard",
+        "➕ Add Student",
+        "👥 View Students",
+        "🔍 Search & Update Student",
+        "🗑️ Delete Student",
+        "🏢 Add Company Job Requirement",
+        "💼 View Companies",
+        "🎯 Check Individual Eligibility",
+        "📋 Eligible Candidates for Job",
+        "🔎 Filter & Sort Students",
+        "🤖 AI Placement Assistant",
+        "🤝 Closed Campus / Alumni Pilot",
+        "💾 Data Management & Reload",
+    ]
+else:
+    actor_role = "student"
+    st.session_state["role"] = "student"
+    actor_user_id = st.sidebar.text_input("Your Student ID", value=st.session_state.get("student_scope_id", "24311A1201")).strip()
+    st.session_state["student_scope_id"] = actor_user_id
+    nav_options = [
+        "👤 My Profile & Skills",
+        "🤝 Closed Campus / Alumni Pilot",
+        "🎯 Check Individual Eligibility",
+        "🤖 AI Placement Assistant",
+    ]
 
 menu = st.sidebar.radio("Navigate", nav_options, index=0)
 
@@ -198,9 +244,67 @@ def companies_to_dataframe(companies):
 
 
 # ==========================================
+# 0. STUDENT SELF-ONLY PROFILE & SKILLS
+# ==========================================
+if menu == "👤 My Profile & Skills":
+    st.markdown('<div class="main-title">👤 My Profile & Skills</div>', unsafe_allow_html=True)
+    st.markdown('<div class="sub-title">Create or update only your own student profile, academic metrics, and skills.</div>', unsafe_allow_html=True)
+
+    existing_me = student_mgr.find_by_id(actor_user_id) if actor_user_id else None
+    if not actor_user_id:
+        st.warning("Enter your Student ID in the sidebar to manage your profile.")
+    else:
+        with st.form("student_self_profile_form"):
+            c1, c2 = st.columns(2)
+            with c1:
+                st.text_input("Student ID (Locked to Session)", value=actor_user_id, disabled=True)
+                s_name = st.text_input("Full Name *", value=existing_me.name if existing_me else "")
+                s_email = st.text_input("Email Address *", value=existing_me.email if existing_me else "")
+                b_list = ["CSE", "IT", "ECE", "EEE", "MECH", "CIVIL", "AIDS", "AIML"]
+                b_idx = b_list.index(existing_me.branch) if (existing_me and existing_me.branch in b_list) else 0
+                s_branch = st.selectbox("Branch *", b_list, index=b_idx)
+            with c2:
+                s_cgpa = st.number_input("CGPA *", 0.0, 10.0, float(existing_me.cgpa) if existing_me else 7.5, 0.01)
+                s_backlogs = st.number_input("Active Backlogs *", 0, 20, int(existing_me.backlogs) if existing_me else 0, 1)
+                y_list = [2024, 2025, 2026, 2027, 2028]
+                y_idx = y_list.index(existing_me.graduation_year) if (existing_me and existing_me.graduation_year in y_list) else 2
+                s_year = st.selectbox("Graduation Year *", y_list, index=y_idx)
+                s_skills = st.text_input("Skills (comma-separated) *", value=", ".join(existing_me.skills) if existing_me else "")
+
+            if st.form_submit_button("💾 Save My Profile", use_container_width=True):
+                is_valid, errs = Student.validate_details(
+                    actor_user_id, s_name, s_email, s_branch, s_cgpa, s_backlogs, s_skills, s_year
+                )
+                if not is_valid:
+                    for e in errs:
+                        st.error(f"❌ {e}")
+                elif existing_me:
+                    ok, msg = student_mgr.update_student(
+                        actor_user_id,
+                        {
+                            "name": s_name,
+                            "email": s_email,
+                            "branch": s_branch,
+                            "cgpa": s_cgpa,
+                            "backlogs": s_backlogs,
+                            "graduation_year": s_year,
+                            "skills": s_skills,
+                        },
+                        actor_role="student",
+                        actor_user_id=actor_user_id,
+                    )
+                    st.success(f"✅ {msg}") if ok else st.error(f"❌ {msg}")
+                else:
+                    ok, msg = student_mgr.add_student(
+                        Student(actor_user_id, s_name, s_email, s_branch, s_cgpa, s_backlogs, s_skills, s_year)
+                    )
+                    st.success(f"✅ {msg}") if ok else st.error(f"❌ {msg}")
+
+
+# ==========================================
 # 1. DASHBOARD
 # ==========================================
-if menu == "📊 Dashboard":
+elif menu == "📊 Dashboard":
     st.markdown('<div class="main-title">Placement Readiness Dashboard</div>', unsafe_allow_html=True)
     st.markdown('<div class="sub-title">Overview of registered students, active corporate hiring requirements, and live qualification metrics.</div>', unsafe_allow_html=True)
 
@@ -518,7 +622,7 @@ elif menu == "💼 View Companies":
                                 "eligible_branches": e_branches,
                                 "eligible_graduation_years": e_years,
                                 "required_skills": e_skills
-                            })
+                            }, actor_role=actor_role, actor_user_id=actor_user_id)
                             st.success("Updated successfully!")
                             st.rerun()
 
@@ -1013,7 +1117,7 @@ elif menu == "💾 Data Management & Reload":
             use_container_width=True,
         )
 
-    tabs = st.tabs(["📄 students.json", "📄 companies.json"])
+    tabs = st.tabs(["📄 students.json", "📄 companies.json", "🛡️ Audit Log & Flags"])
     with tabs[0]:
         st.write(f"File Path: `{student_mgr.filepath}`")
         st.json(student_mgr.get_all_as_dicts())
@@ -1021,3 +1125,17 @@ elif menu == "💾 Data Management & Reload":
     with tabs[1]:
         st.write(f"File Path: `{company_mgr.filepath}`")
         st.json(company_mgr.get_all_as_dicts())
+
+    with tabs[2]:
+        st.subheader("Admin Audit Log")
+        audit_logs = get_admin_audit_logs(limit=50)
+        if audit_logs:
+            st.dataframe(pd.DataFrame(audit_logs), use_container_width=True)
+        else:
+            st.info("No admin company mutations logged yet.")
+        st.subheader("Moderation Flags")
+        flags = alumni_mgr.get_moderation_flags(limit=50)
+        if flags:
+            st.dataframe(pd.DataFrame(flags), use_container_width=True)
+        else:
+            st.info("No moderation flags submitted.")
