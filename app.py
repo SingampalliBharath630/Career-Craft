@@ -101,6 +101,28 @@ st.markdown("""
         border-radius: 12px;
         box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     }
+    @media (max-width: 768px) {
+        .block-container {
+            padding-top: 1rem;
+            padding-left: 0.75rem;
+            padding-right: 0.75rem;
+        }
+        .main-title {
+            font-size: 1.55rem;
+        }
+        .sub-title {
+            font-size: 0.92rem;
+            margin-bottom: 1rem;
+        }
+        [data-testid="stMetric"] {
+            padding: 12px 14px;
+        }
+        [data-testid="column"] {
+            width: 100% !important;
+            flex: 1 1 100% !important;
+            min-width: 100% !important;
+        }
+    }
 </style>
 """, unsafe_allow_html=True)
 
@@ -251,36 +273,36 @@ if menu == "👤 My Profile & Skills":
     st.markdown('<div class="sub-title">Create or update only your own student profile, academic metrics, and skills.</div>', unsafe_allow_html=True)
 
     existing_me = student_mgr.find_by_id(actor_user_id) if actor_user_id else None
-    if not actor_user_id:
-        st.warning("Enter your Student ID in the sidebar to manage your profile.")
-    else:
-        with st.form("student_self_profile_form"):
-            c1, c2 = st.columns(2)
-            with c1:
-                st.text_input("Student ID (Locked to Session)", value=actor_user_id, disabled=True)
-                s_name = st.text_input("Full Name *", value=existing_me.name if existing_me else "")
-                s_email = st.text_input("Email Address *", value=existing_me.email if existing_me else "")
-                b_list = ["CSE", "IT", "ECE", "EEE", "MECH", "CIVIL", "AIDS", "AIML"]
-                b_idx = b_list.index(existing_me.branch) if (existing_me and existing_me.branch in b_list) else 0
-                s_branch = st.selectbox("Branch *", b_list, index=b_idx)
-            with c2:
-                s_cgpa = st.number_input("CGPA *", 0.0, 10.0, float(existing_me.cgpa) if existing_me else 7.5, 0.01)
-                s_backlogs = st.number_input("Active Backlogs *", 0, 20, int(existing_me.backlogs) if existing_me else 0, 1)
-                y_list = [2024, 2025, 2026, 2027, 2028]
-                y_idx = y_list.index(existing_me.graduation_year) if (existing_me and existing_me.graduation_year in y_list) else 2
-                s_year = st.selectbox("Graduation Year *", y_list, index=y_idx)
-                s_skills = st.text_input("Skills (comma-separated) *", value=", ".join(existing_me.skills) if existing_me else "")
+    with st.form("student_self_profile_form"):
+        c1, c2 = st.columns(2)
+        with c1:
+            form_student_id = st.text_input("Student ID *", value=actor_user_id, placeholder="e.g. 24311A1201").strip()
+            s_name = st.text_input("Full Name *", value=existing_me.name if existing_me else "")
+            s_email = st.text_input("Email Address *", value=existing_me.email if existing_me else "")
+            b_list = ["CSE", "CS", "IT", "ECE", "EEE", "MECH", "CIVIL", "DS", "AIML"]
+            b_idx = b_list.index(existing_me.branch) if (existing_me and existing_me.branch in b_list) else 0
+            s_branch = st.selectbox("Branch *", b_list, index=b_idx)
+        with c2:
+            s_cgpa = st.number_input("CGPA *", 0.0, 10.0, float(existing_me.cgpa) if existing_me else 7.5, 0.01)
+            s_backlogs = st.number_input("Active Backlogs *", 0, 20, int(existing_me.backlogs) if existing_me else 0, 1)
+            y_list = [2024, 2025, 2026, 2027, 2028]
+            y_idx = y_list.index(existing_me.graduation_year) if (existing_me and existing_me.graduation_year in y_list) else 2
+            s_year = st.selectbox("Graduation Year *", y_list, index=y_idx)
+            s_skills = st.text_input("Skills (comma-separated) *", value=", ".join(existing_me.skills) if existing_me else "")
 
-            if st.form_submit_button("💾 Save My Profile", use_container_width=True):
-                is_valid, errs = Student.validate_details(
-                    actor_user_id, s_name, s_email, s_branch, s_cgpa, s_backlogs, s_skills, s_year
-                )
-                if not is_valid:
-                    for e in errs:
-                        st.error(f"❌ {e}")
-                elif existing_me:
+        if st.form_submit_button("💾 Save My Profile", use_container_width=True):
+            is_valid, errs = Student.validate_details(
+                form_student_id, s_name, s_email, s_branch, s_cgpa, s_backlogs, s_skills, s_year
+            )
+            if not is_valid:
+                for e in errs:
+                    st.error(f"❌ {e}")
+            else:
+                target_student = student_mgr.find_by_id(form_student_id)
+                st.session_state["student_scope_id"] = form_student_id
+                if target_student:
                     ok, msg = student_mgr.update_student(
-                        actor_user_id,
+                        form_student_id,
                         {
                             "name": s_name,
                             "email": s_email,
@@ -291,12 +313,12 @@ if menu == "👤 My Profile & Skills":
                             "skills": s_skills,
                         },
                         actor_role="student",
-                        actor_user_id=actor_user_id,
+                        actor_user_id=form_student_id,
                     )
                     st.success(f"✅ {msg}") if ok else st.error(f"❌ {msg}")
                 else:
                     ok, msg = student_mgr.add_student(
-                        Student(actor_user_id, s_name, s_email, s_branch, s_cgpa, s_backlogs, s_skills, s_year)
+                        Student(form_student_id, s_name, s_email, s_branch, s_cgpa, s_backlogs, s_skills, s_year)
                     )
                     st.success(f"✅ {msg}") if ok else st.error(f"❌ {msg}")
 
@@ -388,7 +410,7 @@ elif menu == "➕ Add Student":
             student_id = st.text_input("Student ID *", placeholder="e.g. S108").strip()
             name = st.text_input("Full Name *", placeholder="e.g. Aditi Sharma").strip()
             email = st.text_input("Email Address *", placeholder="e.g. aditi.sharma@example.com").strip()
-            branch = st.selectbox("Department / Branch *", ["CSE", "IT", "ECE", "EEE", "MECH", "CIVIL", "AIDS", "AIML"])
+            branch = st.selectbox("Department / Branch *", ["CSE", "CS", "IT", "ECE", "EEE", "MECH", "CIVIL", "DS", "AIML"])
 
         with c2:
             cgpa = st.number_input("CGPA (0.0 to 10.0) *", min_value=0.0, max_value=10.0, value=7.50, step=0.01)
@@ -461,7 +483,7 @@ elif menu == "🔍 Search & Update Student":
                 st.text_input("Student ID (Read-only)", value=selected_student.student_id, disabled=True)
                 new_name = st.text_input("Full Name", value=selected_student.name)
                 new_email = st.text_input("Email Address", value=selected_student.email)
-                branch_list = ["CSE", "IT", "ECE", "EEE", "MECH", "CIVIL", "AIDS", "AIML"]
+                branch_list = ["CSE", "CS", "IT", "ECE", "EEE", "MECH", "CIVIL", "DS", "AIML"]
                 current_b_idx = branch_list.index(selected_student.branch) if selected_student.branch in branch_list else 0
                 new_branch = st.selectbox("Branch / Department", branch_list, index=current_b_idx)
 
