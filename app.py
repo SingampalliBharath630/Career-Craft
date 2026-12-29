@@ -273,6 +273,7 @@ if menu == "👤 My Profile & Skills":
     st.markdown('<div class="sub-title">Create or update only your own student profile, academic metrics, and skills.</div>', unsafe_allow_html=True)
 
     existing_me = student_mgr.find_by_id(actor_user_id) if actor_user_id else None
+    save_feedback = None
     with st.form("student_self_profile_form"):
         c1, c2 = st.columns(2)
         with c1:
@@ -290,37 +291,41 @@ if menu == "👤 My Profile & Skills":
             s_year = st.selectbox("Graduation Year *", y_list, index=y_idx)
             s_skills = st.text_input("Skills (comma-separated) *", value=", ".join(existing_me.skills) if existing_me else "")
 
-        if st.form_submit_button("💾 Save My Profile", use_container_width=True):
-            is_valid, errs = Student.validate_details(
-                form_student_id, s_name, s_email, s_branch, s_cgpa, s_backlogs, s_skills, s_year
-            )
-            if not is_valid:
-                for e in errs:
-                    st.error(f"❌ {e}")
+        submitted_me = st.form_submit_button("💾 Save My Profile", use_container_width=True)
+
+    if submitted_me:
+        is_valid, errs = Student.validate_details(
+            form_student_id, s_name, s_email, s_branch, s_cgpa, s_backlogs, s_skills, s_year
+        )
+        if not is_valid:
+            for e in errs:
+                st.error(f"❌ {e}")
+        else:
+            target_student = student_mgr.find_by_id(form_student_id)
+            st.session_state["student_scope_id"] = form_student_id
+            if target_student:
+                ok, msg = student_mgr.update_student(
+                    form_student_id,
+                    {
+                        "name": s_name,
+                        "email": s_email,
+                        "branch": s_branch,
+                        "cgpa": s_cgpa,
+                        "backlogs": s_backlogs,
+                        "graduation_year": s_year,
+                        "skills": s_skills,
+                    },
+                    actor_role="student",
+                    actor_user_id=form_student_id,
+                )
             else:
-                target_student = student_mgr.find_by_id(form_student_id)
-                st.session_state["student_scope_id"] = form_student_id
-                if target_student:
-                    ok, msg = student_mgr.update_student(
-                        form_student_id,
-                        {
-                            "name": s_name,
-                            "email": s_email,
-                            "branch": s_branch,
-                            "cgpa": s_cgpa,
-                            "backlogs": s_backlogs,
-                            "graduation_year": s_year,
-                            "skills": s_skills,
-                        },
-                        actor_role="student",
-                        actor_user_id=form_student_id,
-                    )
-                    st.success(f"✅ {msg}") if ok else st.error(f"❌ {msg}")
-                else:
-                    ok, msg = student_mgr.add_student(
-                        Student(form_student_id, s_name, s_email, s_branch, s_cgpa, s_backlogs, s_skills, s_year)
-                    )
-                    st.success(f"✅ {msg}") if ok else st.error(f"❌ {msg}")
+                ok, msg = student_mgr.add_student(
+                    Student(form_student_id, s_name, s_email, s_branch, s_cgpa, s_backlogs, s_skills, s_year)
+                )
+            if ok:
+                st.success(f"✅ {msg}")
+            else:
+                st.error(f"❌ {msg}")
 
 
 # ==========================================
